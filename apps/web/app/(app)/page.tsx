@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { api, apiSafe } from '@/lib/api';
 import { d, dt, t, fullDate, ACTION_LABEL, PROCEDURE_LABEL } from '@/lib/format';
 import { Empty, Flash } from '@/components/ui';
@@ -34,8 +35,12 @@ function greetingName(fullNameAr?: string | null): string {
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const [data, counts, me] = await Promise.all([
-    api<any>('/dashboard'),
+  // Anonymous visitor: send to the login page instead of throwing a 500.
+  const data = await api<any>('/dashboard').catch((e: any) => {
+    if (e?.status === 401) redirect('/login');
+    throw e;
+  });
+  const [counts, me] = await Promise.all([
     apiSafe<Record<string, number>>('/bookmarks/counts'),
     apiSafe<{ fullNameAr?: string }>('/auth/me'),
   ]);

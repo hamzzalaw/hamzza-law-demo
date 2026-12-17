@@ -1,0 +1,26 @@
+# Caddy بياخد شهادة Let's Encrypt تلقائيًا للدومين ويكتب HTTPS في النص.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# الحد الأقصى لحجم الملفات المرفوعة (المستندات حتى 20 ميجا + هامش)
+	request_body {
+		max_size 25MB
+	}
+
+	reverse_proxy web:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}

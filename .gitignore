@@ -1,0 +1,11 @@
+node_modules
+node_modules/
+.next/
+dist/
+*.log
+backups/
+.pglite/
+.pglite.pre-restore/
+.storage/
+vendor/tessdata/*.traineddata
+.env

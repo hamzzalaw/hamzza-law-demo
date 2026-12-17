@@ -1,0 +1,1246 @@
+// HAMZZA LAW — Egyptian legal practice management system
+// Canonical schema (PART 03 of the master prompt). PostgreSQL + Prisma.
+// Rule: dates are never duplicated across modules. case_sessions own their
+// date through their calendar_event; deadlines own theirs through the
+// deadline record. Nothing stores "next session date" as a column.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── enums ───────────────────────────────
+
+enum ClientType {
+  INDIVIDUAL
+  COMPANY
+  ORGANIZATION
+}
+
+enum PartyRole {
+  CLIENT
+  OPPONENT
+}
+
+enum CaseStatus {
+  NEW
+  IN_PROGRESS
+  ADJOURNED
+  AT_EXPERTS
+  RESERVED_FOR_JUDGMENT
+  SUSPENDED
+  STRUCK_OFF
+  JUDGMENT_ISSUED
+  APPEAL
+  CASSATION
+  EXECUTION
+  COMPLETED
+  ARCHIVED
+}
+
+enum CaseLawyerRole {
+  LEAD
+  ASSISTANT
+}
+
+enum CalendarEventType {
+  COURT_SESSION
+  EXPERT_SESSION
+  JUDGMENT_ANNOUNCEMENT
+  CLIENT_APPOINTMENT
+  FILING_DEADLINE
+  TASK_DEADLINE
+  OTHER
+}
+
+enum CalendarEventStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum SessionStatus {
+  SCHEDULED
+  COMPLETED
+  MISSED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PENDING
+  ATTENDED
+  NOT_ATTENDED
+  DELEGATED
+}
+
+enum DecisionType {
+  ADJOURNED
+  RESERVED_FOR_JUDGMENT
+  REFERRED_TO_EXPERT
+  SUSPENDED
+  STRUCK_OFF
+  JUDGMENT
+  OTHER
+}
+
+enum TaskStatus {
+  NEW
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum DepositStatus {
+  NOT_REQUIRED
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+}
+
+enum DeadlineStatus {
+  DRAFT
+  CALCULATED
+  UNDER_REVIEW
+  APPROVED
+  ACTION_TAKEN
+  EXPIRED
+  CANCELLED
+}
+
+enum DeadlineDayType {
+  CALENDAR
+  WORKING
+}
+
+enum DeadlineStartEvent {
+  PRONOUNCEMENT
+  NOTIFICATION
+  KNOWLEDGE
+  OTHER
+}
+
+enum FinancialKind {
+  FEE
+  EXPENSE
+  COURT_FEE
+  EXPERT_DEPOSIT
+  PAYMENT
+}
+
+enum NotificationType {
+  SESSION_REMINDER
+  SESSION_CHANGED
+  MISSED_SESSION
+  DEADLINE_APPROACHING
+  EXPERT_APPOINTMENT
+  TASK_OVERDUE
+  GENERAL
+}
+
+enum ArchiveStatus {
+  ARCHIVED
+  RESTORED
+}
+
+// ───────────────────────── firm & identity ─────────────────────────
+
+model Firm {
+  id        String   @id @default(cuid())
+  name      String
+  nameAr    String
+  slug      String   @unique
+  timezone  String   @default("Africa/Cairo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches           Branch[]
+  roles              Role[]
+  users              User[]
+  clients            Client[]
+  cases              Case[]
+  courts             Court[]
+  caseCategories     CaseCategory[]
+  documentCategories DocumentCategory[]
+  expertOffices      ExpertOffice[]
+  deadlineRules      DeadlineRule[]
+  officialHolidays   OfficialHoliday[]
+  tasks              Task[]
+  notifications      Notification[]
+  calendarEvents     CalendarEvent[]
+  documents          Document[]
+  financialRecords   FinancialRecord[]
+  auditLogs          AuditLog[]
+  pushSubscriptions  PushSubscription[]
+  fees        Fee[]
+  payments    Payment[]
+  notificationChannels   NotificationChannel[]
+  notificationDeliveries NotificationDelivery[]
+  portalInvites PortalInvite[]
+  signatures DocumentSignature[]
+  /// رابط معاينة: دخول بدون باسورد برابط موقّع، بيتقفل من الإعدادات وله صلاحية
+  previewEnabled   Boolean   @default(false)
+  previewTokenHash String?
+  previewExpiresAt DateTime?
+  /// طرق الدخول — كلها أوف افتراضيًا ما عدا اليوزر+باسورد (آخر طريقة بتمنع القفل)
+  loginUsername         Boolean @default(true)
+  loginEmail            Boolean @default(false)
+  loginPhoneOtp         Boolean @default(false)
+  allowSelfRegistration Boolean @default(false)
+  /// إجبار تغيير الباسورد أول دخول — مقفول افتراضيًا
+  forcePasswordChange   Boolean @default(false)
+  /// إجبار التحقق بخطوتين على مدير المكتب — مقفول افتراضيا
+  requireTwoFactorForAdmin Boolean @default(false)
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  firmId    String
+  name      String
+  address   String?
+  phone     String?
+  isMain    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  firm  Firm   @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  users User[]
+
+  @@index([firmId])
+}
+
+model Role {
+  id       String  @id @default(cuid())
+  firmId   String
+  key      String
+  nameAr   String
+  isSystem Boolean @default(false)
+
+  firm            Firm             @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@unique([firmId, key])
+}
+
+model Permission {
+  id          String  @id @default(cuid())
+  key         String  @unique
+  nameAr      String
+  description String?
+
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id               String    @id @default(cuid())
+  firmId           String
+  branchId         String?
+  email            String?   @unique
+  username         String?   @unique
+  passwordHash     String
+  fullNameAr       String
+  phone            String?
+  jobTitle         String?
+  themePreference  String    @default("light")
+  mustChangePassword Boolean @default(false)
+  isActive         Boolean   @default(true)
+  twoFactorEnabled Boolean   @default(false)
+  twoFactorSecret  String?
+  lockoutEnabled   Boolean   @default(true)
+  loginAuditEnabled Boolean  @default(true)
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  firm                 Firm                @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  branch               Branch?             @relation(fields: [branchId], references: [id])
+  userRoles            UserRole[]
+  pushSubscriptions    PushSubscription[]
+  recoveryCodes        TwoFactorRecoveryCode[]
+  permissionOverrides  UserPermissionOverride[]
+  loginSessions        LoginSession[]
+  caseAccess           UserCaseAccess[]
+  ledCases             Case[]              @relation("CaseResponsibleLawyer")
+  caseLawyers          CaseLawyer[]
+  createdCases         Case[]              @relation("CaseCreatedBy")
+  createdClients       Client[]            @relation("ClientCreatedBy")
+  clientNotes          ClientNote[]
+  statusChanges        CaseStatusHistory[]
+  caseActions          CaseAction[]
+  caseNotes            CaseNote[]
+  createdSessions      CaseSession[]       @relation("SessionCreatedBy")
+  sessionDecisions     SessionDecision[]
+  uploadedDocuments    Document[]
+  tasksAssigned        Task[]              @relation("TaskAssignee")
+  createdTasks         Task[]              @relation("TaskCreatedBy")
+  notifications        Notification[]
+  auditLogs            AuditLog[]
+  archivedCases        Case[]              @relation("CaseArchivedBy")
+  reviewedDeadlines    LegalDeadline[]     @relation("DeadlineReviewedBy")
+  responsibleDeadlines LegalDeadline[]     @relation("DeadlineLawyer")
+  createdJudgments     Judgment[]
+  calendarEventsOwned  CalendarEvent[]     @relation("CalendarLawyer")
+  sessionsLed          CaseSession[]       @relation("SessionLawyer")
+
+  @@index([firmId])
+  createdFees     Fee[]    @relation("FeeCreatedBy")
+  createdPayments Payment[] @relation("PaymentCreatedBy")
+  loginOtps           LoginOtp[]
+}
+
+/// صلاحية على مستوى المستخدم: بتزيد على صلاحيات الدور أو بتسحبها.
+/// الفعّال = صلاحيات الدور + المسموح − الممنوع (والأدمن دايمًا كامل).
+model UserPermissionOverride {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String
+  allowed   Boolean
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId])
+}
+
+model UserRole {
+  userId String
+  roleId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model LoginSession {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  ip        String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// أكواد استرجاع لمرة واحدة لو المستخدم فقد الموبايل — متخزنة كـhash فقط.
+model TwoFactorRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+}
+
+model UserCaseAccess {
+  id          String @id @default(cuid())
+  userId      String
+  caseId      String
+  accessLevel String @default("READ")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, caseId])
+}
+
+// ───────────────────────────── clients ─────────────────────────────
+
+model Client {
+  id             String     @id @default(cuid())
+  firmId         String
+  fileNumber     String
+  fullName       String
+  clientType     ClientType @default(INDIVIDUAL)
+  nationalId     String?
+  primaryPhone   String
+  secondaryPhone String?
+  email          String?
+  address        String?
+  governorate    String?
+  notes          String?
+  createdById    String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  deletedAt      DateTime?
+
+  firm             Firm                    @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  createdBy        User?                   @relation("ClientCreatedBy", fields: [createdById], references: [id])
+  parties          CaseParty[]
+  powersOfAttorney ClientPowerOfAttorney[]
+  notesLog         ClientNote[]
+  documents        Document[]
+  tasks            Task[]
+  financialRecords FinancialRecord[]
+
+  @@unique([firmId, fileNumber])
+  @@index([firmId, fullName])
+  fees        Fee[]
+  portalInvites PortalInvite[]
+}
+
+model ClientPowerOfAttorney {
+  id           String    @id @default(cuid())
+  clientId     String
+  number       String
+  year         Int
+  notaryOffice String?
+  issuedAt     DateTime? @db.Date
+  expiresAt    DateTime? @db.Date
+  documentId   String?
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+}
+
+model ClientNote {
+  id          String   @id @default(cuid())
+  clientId    String
+  body        String
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  client    Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdBy User?  @relation(fields: [createdById], references: [id])
+
+  @@index([clientId])
+}
+
+// ─────────────────────── courts & taxonomy ───────────────────────
+
+model Court {
+  id          String  @id @default(cuid())
+  firmId      String
+  name        String
+  governorate String?
+  address     String?
+  mapUrl      String?
+  isActive    Boolean @default(true)
+
+  firm           Firm            @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  circuits       CourtCircuit[]
+  cases          Case[]
+  sessions       CaseSession[]
+  judgments      Judgment[]
+  calendarEvents CalendarEvent[]
+
+  @@index([firmId])
+}
+
+model CourtCircuit {
+  id        String  @id @default(cuid())
+  courtId   String
+  name      String
+  courtroom String?
+  isActive  Boolean @default(true)
+
+  court          Court           @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  cases          Case[]
+  sessions       CaseSession[]
+  calendarEvents CalendarEvent[]
+
+  @@index([courtId])
+}
+
+model CaseCategory {
+  id        String  @id @default(cuid())
+  firmId    String
+  key       String
+  nameAr    String
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  firm          Firm              @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  subcategories CaseSubcategory[]
+  cases         Case[]
+
+  @@unique([firmId, key])
+}
+
+model CaseSubcategory {
+  id         String  @id @default(cuid())
+  categoryId String
+  nameAr     String
+  isActive   Boolean @default(true)
+
+  category CaseCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  cases    Case[]
+
+  @@index([categoryId])
+}
+
+model DocumentCategory {
+  id     String @id @default(cuid())
+  firmId String
+  key    String
+  nameAr String
+
+  firm      Firm       @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  documents Document[]
+
+  @@unique([firmId, key])
+}
+
+// ─────────────────────────────── cases ───────────────────────────────
+
+model Case {
+  id                  String     @id @default(cuid())
+  firmId              String
+  internalNumber      String
+  caseNumber          String
+  caseYear            Int
+  categoryId          String
+  subcategoryId       String?
+  degree              String?
+  courtId             String?
+  circuitId           String?
+  courtAddress        String?
+  courtMapUrl         String?
+  courtBuilding       String?
+  courtroom           String?
+  subject             String
+  claims              String?
+  claimAmount         Decimal?   @db.Decimal(14, 2)
+  status              CaseStatus @default(NEW)
+  registeredAt        DateTime   @db.Date
+  latestAction        String?
+  nextRequiredAction  String?
+  notes               String?
+  responsibleLawyerId String?
+  createdById         String?
+  archivedAt          DateTime?
+  archivedById        String?
+  archiveReason       String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  deletedAt           DateTime?
+
+  firm              Firm             @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  category          CaseCategory     @relation(fields: [categoryId], references: [id])
+  subcategory       CaseSubcategory? @relation(fields: [subcategoryId], references: [id])
+  court             Court?           @relation(fields: [courtId], references: [id])
+  circuit           CourtCircuit?    @relation(fields: [circuitId], references: [id])
+  responsibleLawyer User?            @relation("CaseResponsibleLawyer", fields: [responsibleLawyerId], references: [id])
+  createdBy         User?            @relation("CaseCreatedBy", fields: [createdById], references: [id])
+  archivedBy        User?            @relation("CaseArchivedBy", fields: [archivedById], references: [id])
+
+  parties           CaseParty[]
+  lawyers           CaseLawyer[]
+  sessions          CaseSession[]
+  statusHistory     CaseStatusHistory[]
+  actions           CaseAction[]
+  notesLog          CaseNote[]
+  documents         Document[]
+  expertAssignments ExpertAssignment[]
+  judgments         Judgment[]
+  deadlines         LegalDeadline[]
+  tasks             Task[]
+  calendarEvents    CalendarEvent[]
+  accessGrants      UserCaseAccess[]
+  archiveRecords    ArchiveRecord[]
+  financialRecords  FinancialRecord[]
+
+  @@unique([firmId, internalNumber])
+  @@index([firmId, status])
+  @@index([firmId, courtId, caseNumber, caseYear, categoryId])
+  fees        Fee[]
+}
+
+model CaseParty {
+  id            String    @id @default(cuid())
+  caseId        String
+  clientId      String?
+  name          String
+  role          PartyRole
+  legalCapacity String?
+  isPrimary     Boolean   @default(false)
+  notes         String?
+
+  case      Case       @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  client    Client?    @relation(fields: [clientId], references: [id])
+  documents Document[]
+
+  @@index([caseId])
+  @@index([clientId])
+}
+
+model CaseLawyer {
+  id     String         @id @default(cuid())
+  caseId String
+  userId String
+  role   CaseLawyerRole @default(ASSISTANT)
+
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([caseId, userId])
+}
+
+model CaseStatusHistory {
+  id          String      @id @default(cuid())
+  caseId      String
+  fromStatus  CaseStatus?
+  toStatus    CaseStatus
+  reason      String?
+  changedById String?
+  changedAt   DateTime    @default(now())
+
+  case      Case  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedById], references: [id])
+
+  @@index([caseId, changedAt])
+}
+
+model CaseAction {
+  id          String   @id @default(cuid())
+  caseId      String
+  type        String
+  title       String
+  description String?
+  occurredAt  DateTime @default(now())
+  sessionId   String?
+  createdById String?
+  metadata    Json?
+
+  case      Case  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@index([caseId, occurredAt])
+}
+
+model CaseNote {
+  id          String   @id @default(cuid())
+  caseId      String
+  body        String
+  isInternal  Boolean  @default(true)
+  createdById String?
+  /// مفتاح من العميل (UUID) بيتولد على الجهاز قبل الإرسال — بيمنع تكرار الملاحظة لو الإرسال اتعاد بعد انقطاع
+  clientKey   String?  @unique
+  createdAt   DateTime @default(now())
+
+  case      Case  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@index([caseId])
+}
+
+// ─────────────────────── calendar & sessions ───────────────────────
+
+model CalendarEvent {
+  id         String              @id @default(cuid())
+  firmId     String
+  type       CalendarEventType
+  title      String
+  startsAt   DateTime
+  endsAt     DateTime?
+  allDay     Boolean             @default(false)
+  status     CalendarEventStatus @default(SCHEDULED)
+  caseId     String?
+  lawyerId   String?
+  courtId    String?
+  circuitId  String?
+  location   String?
+  notes      String?
+  deadlineId String?
+  taskId     String?
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  firm     Firm                   @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  case     Case?                  @relation(fields: [caseId], references: [id])
+  lawyer   User?                  @relation("CalendarLawyer", fields: [lawyerId], references: [id])
+  court    Court?                 @relation(fields: [courtId], references: [id])
+  circuit  CourtCircuit?          @relation(fields: [circuitId], references: [id])
+  session  CaseSession?
+  deadline LegalDeadline?         @relation("DeadlineCalendarEvent")
+  history  CalendarEventHistory[]
+
+  @@index([firmId, startsAt])
+  @@index([caseId, startsAt])
+  @@index([lawyerId, startsAt])
+}
+
+model CalendarEventHistory {
+  id          String   @id @default(cuid())
+  eventId     String
+  changeType  String
+  before      Json?
+  after       Json?
+  changedById String?
+  changedAt   DateTime @default(now())
+
+  event CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model CaseSession {
+  id                 String           @id @default(cuid())
+  caseId             String
+  calendarEventId    String           @unique
+  courtId            String?
+  circuitId          String?
+  courtroom          String?
+  lawyerId           String?
+  status             SessionStatus    @default(SCHEDULED)
+  attendanceStatus   AttendanceStatus @default(PENDING)
+  whatHappened       String?
+  decisionType       DecisionType?
+  nextRequiredAction String?
+  previousSessionId  String?
+  createdById        String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  case            Case             @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  calendarEvent   CalendarEvent    @relation(fields: [calendarEventId], references: [id], onDelete: Cascade)
+  court           Court?           @relation(fields: [courtId], references: [id])
+  circuit         CourtCircuit?    @relation(fields: [circuitId], references: [id])
+  lawyer          User?            @relation("SessionLawyer", fields: [lawyerId], references: [id])
+  createdBy       User?            @relation("SessionCreatedBy", fields: [createdById], references: [id])
+  previousSession CaseSession?     @relation("SessionChain", fields: [previousSessionId], references: [id])
+  nextSessions    CaseSession[]    @relation("SessionChain")
+  decision        SessionDecision?
+
+  @@index([caseId])
+}
+
+model SessionDecision {
+  id                     String       @id @default(cuid())
+  sessionId              String       @unique
+  decisionType           DecisionType
+  reason                 String?
+  decidedAt              DateTime     @default(now())
+  courtId                String?
+  circuitId              String?
+  reservedForJudgmentAt  DateTime?    @db.Date
+  judgmentAnnouncementAt DateTime?    @db.Date
+  suspensionType         String?
+  suspensionReason       String?
+  suspensionDate         DateTime?    @db.Date
+  reviewDate             DateTime?    @db.Date
+  requiredProcedure      String?
+  createdById            String?
+  notes                  String?
+
+  session   CaseSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdBy User?       @relation(fields: [createdById], references: [id])
+}
+
+// ───────────────────────────── documents ─────────────────────────────
+
+model Document {
+  id           String    @id @default(cuid())
+  firmId       String
+  caseId       String?
+  clientId     String?
+  partyId      String?
+  categoryId   String
+  title        String
+  fileName     String
+  mimeType     String
+  byteSize     Int
+  storageKey   String    @unique
+  checksum     String?
+  version      Int       @default(1)
+  uploadedById String?
+  uploadedAt   DateTime  @default(now())
+  scanStatus   String    @default("unscanned")
+  deletedAt    DateTime?
+
+  firm       Firm             @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  case       Case?            @relation(fields: [caseId], references: [id])
+  client     Client?          @relation(fields: [clientId], references: [id])
+  party      CaseParty?       @relation(fields: [partyId], references: [id])
+  category   DocumentCategory @relation(fields: [categoryId], references: [id])
+  versions   DocumentVersion[]
+  uploadedBy User?            @relation(fields: [uploadedById], references: [id])
+
+  @@index([caseId])
+  @@index([clientId])
+  @@index([partyId])
+  visibleToClient Boolean @default(false)
+  ocrStatus   String  @default("pending")
+  ocrText     String?
+  ocrLanguage String?
+  ocrUpdatedAt DateTime?
+  signatures DocumentSignature[]
+}
+
+// ───────────────────────────── experts ─────────────────────────────
+
+model ExpertOffice {
+  id      String  @id @default(cuid())
+  firmId  String
+  name    String
+  address String?
+  phone   String?
+
+  firm        Firm               @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  experts     Expert[]
+  assignments ExpertAssignment[]
+
+  @@index([firmId])
+}
+
+model Expert {
+  id        String  @id @default(cuid())
+  officeId  String?
+  name      String
+  phone     String?
+  specialty String?
+
+  office      ExpertOffice?      @relation(fields: [officeId], references: [id])
+  assignments ExpertAssignment[]
+}
+
+model ExpertAssignment {
+  id                String        @id @default(cuid())
+  caseId            String
+  officeId          String?
+  expertId          String?
+  assignmentNumber  String?
+  referredAt        DateTime      @db.Date
+  appointmentAt     DateTime?
+  inspectionAt      DateTime?
+  depositAmount     Decimal?      @db.Decimal(14, 2)
+  depositStatus     DepositStatus @default(NOT_REQUIRED)
+  requiredDocuments String?
+  reportSubmittedAt DateTime?     @db.Date
+  reportDocumentId  String?
+  objections        String?
+  nextAction        String?
+  createdAt         DateTime      @default(now())
+
+  case   Case          @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  office ExpertOffice? @relation(fields: [officeId], references: [id])
+  expert Expert?       @relation(fields: [expertId], references: [id])
+
+  @@index([caseId])
+}
+
+// ──────────────────── judgments & legal deadlines ────────────────────
+
+model Judgment {
+  id            String    @id @default(cuid())
+  caseId        String
+  judgmentDate  DateTime  @db.Date
+  type          String
+  details       String
+  degree        String?
+  courtId       String?
+  circuitId     String?
+  inAbsentia    Boolean   @default(false)
+  knowledgeDate DateTime? @db.Date
+  appealRoute   String?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+
+  case      Case            @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  court     Court?          @relation(fields: [courtId], references: [id])
+  createdBy User?           @relation(fields: [createdById], references: [id])
+  deadlines LegalDeadline[]
+
+  @@index([caseId])
+}
+
+// Durations are data, never code. Versioned so old calculations stay explainable.
+model DeadlineRule {
+  id            String          @id @default(cuid())
+  firmId        String
+  procedureKey  String
+  nameAr        String
+  baseDays      Int
+  dayType       DeadlineDayType @default(CALENDAR)
+  version       Int             @default(1)
+  effectiveFrom DateTime        @db.Date
+  effectiveTo   DateTime?       @db.Date
+  isActive      Boolean         @default(true)
+  legalSource   String?
+  createdById   String?
+  createdAt     DateTime        @default(now())
+
+  firm      Firm            @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  deadlines LegalDeadline[]
+
+  @@unique([firmId, procedureKey, version])
+  @@index([firmId, procedureKey, isActive])
+}
+
+model LegalDeadline {
+  id                  String             @id @default(cuid())
+  caseId              String
+  judgmentId          String?
+  ruleId              String?
+  ruleVersion         Int?
+  procedureKey        String
+  startEvent          DeadlineStartEvent @default(PRONOUNCEMENT)
+  startDate           DateTime           @db.Date
+  approvedStartDate   DateTime?          @db.Date
+  calculatedEndDate   DateTime?          @db.Date
+  approvedEndDate     DateTime?          @db.Date
+  reviewStatus        DeadlineStatus     @default(DRAFT)
+  reviewedById        String?
+  reviewedAt          DateTime?
+  legalNotes          String?
+  actionTakenAt       DateTime?
+  actionReference     String?
+  responsibleLawyerId String?
+  calendarEventId     String?            @unique
+  createdById         String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  case              Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  judgment          Judgment?      @relation(fields: [judgmentId], references: [id])
+  rule              DeadlineRule?  @relation(fields: [ruleId], references: [id])
+  reviewedBy        User?          @relation("DeadlineReviewedBy", fields: [reviewedById], references: [id])
+  responsibleLawyer User?          @relation("DeadlineLawyer", fields: [responsibleLawyerId], references: [id])
+  calendarEvent     CalendarEvent? @relation("DeadlineCalendarEvent", fields: [calendarEventId], references: [id])
+
+  @@index([caseId])
+  @@index([approvedEndDate])
+}
+
+model OfficialHoliday {
+  id        String   @id @default(cuid())
+  firmId    String
+  date      DateTime @db.Date
+  nameAr    String
+  recurring Boolean  @default(false)
+
+  firm Firm @relation(fields: [firmId], references: [id], onDelete: Cascade)
+
+  @@unique([firmId, date])
+}
+
+// ─────────────────────────────── tasks ───────────────────────────────
+
+model Task {
+  id          String       @id @default(cuid())
+  firmId      String
+  caseId      String?
+  clientId    String?
+  title       String
+  description String?
+  assigneeId  String?
+  priority    TaskPriority @default(NORMAL)
+  status      TaskStatus   @default(NEW)
+  startDate   DateTime?
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdById String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  firm      Firm    @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  case      Case?   @relation(fields: [caseId], references: [id])
+  client    Client? @relation(fields: [clientId], references: [id])
+  assignee  User?   @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  createdBy User?   @relation("TaskCreatedBy", fields: [createdById], references: [id])
+
+  @@index([firmId, status])
+  @@index([caseId])
+}
+
+model Notification {
+  id           String           @id @default(cuid())
+  firmId       String
+  userId       String
+  type         NotificationType
+  title        String
+  body         String?
+  entityType   String?
+  entityId     String?
+  isRead       Boolean          @default(false)
+  scheduledFor DateTime?
+  deliveredAt  DateTime?
+  dedupeKey    String?          @unique
+  createdAt    DateTime         @default(now())
+
+  firm Firm @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+// ────────────────────────────── archive ──────────────────────────────
+
+model ArchiveRecord {
+  id           String        @id @default(cuid())
+  caseId       String
+  status       ArchiveStatus @default(ARCHIVED)
+  archivedAt   DateTime      @default(now())
+  archivedById String?
+  reason       String?
+  snapshot     Json?
+
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+}
+
+// ──────────────────────────── financial ────────────────────────────
+
+model FinancialRecord {
+  id          String        @id @default(cuid())
+  firmId      String
+  caseId      String?
+  clientId    String?
+  kind        FinancialKind
+  amount      Decimal       @db.Decimal(14, 2)
+  currency    String        @default("EGP")
+  description String?
+  dueDate     DateTime?     @db.Date
+  paidAt      DateTime?
+  createdById String?
+  createdAt   DateTime      @default(now())
+
+  firm   Firm    @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  case   Case?   @relation(fields: [caseId], references: [id])
+  client Client? @relation(fields: [clientId], references: [id])
+
+  @@index([caseId])
+}
+
+// ───────────────────────────── audit ─────────────────────────────
+
+/// بند مالي على قضية أو موكل: أتعاب أو مصروف.
+model Fee {
+  id          String   @id @default(cuid())
+  firmId      String
+  caseId      String?
+  clientId    String?
+  kind        String   @default("FEE") // FEE | EXPENSE
+  title       String
+  description String?
+  amount      Decimal  @db.Decimal(12, 2)
+  dueDate     DateTime?
+  status      String   @default("PENDING") // PENDING | PARTIAL | PAID | CANCELLED
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  firm      Firm      @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  case      Case?     @relation(fields: [caseId], references: [id])
+  client    Client?   @relation(fields: [clientId], references: [id])
+  createdBy User?     @relation("FeeCreatedBy", fields: [createdById], references: [id])
+  payments  Payment[]
+
+  @@index([firmId, status])
+  @@index([firmId, kind])
+  @@index([caseId])
+  @@index([clientId])
+}
+
+/// دفعة على بند مالي، ولكل دفعة رقم إيصال.
+model Payment {
+  id          String   @id @default(cuid())
+  firmId      String
+  feeId       String
+  amount      Decimal  @db.Decimal(12, 2)
+  paidAt      DateTime @default(now())
+  method      String   @default("CASH") // CASH | BANK | TRANSFER | CHEQUE
+  receiptNo   String
+  notes       String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  firm      Firm   @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  fee       Fee    @relation(fields: [feeId], references: [id], onDelete: Cascade)
+  createdBy User?  @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+
+  @@unique([firmId, receiptNo])
+  @@index([firmId, paidAt])
+  @@index([feeId])
+}
+
+/// إعدادات قناة إرسال (إيميل/رسائل/واتساب) — القيم بتتحفظ في الداتابيز وبتتظبط من الشاشة.
+model NotificationChannel {
+  id        String   @id @default(cuid())
+  firmId    String
+  channel   String // EMAIL | SMS | WHATSAPP
+  enabled   Boolean  @default(false)
+  config    Json?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  firm Firm @relation(fields: [firmId], references: [id], onDelete: Cascade)
+
+  @@unique([firmId, channel])
+}
+
+/// كل محاولة إرسال: بتتسجل سواء نجحت أو اتخطت أو فشلت.
+model NotificationDelivery {
+  id        String    @id @default(cuid())
+  firmId    String
+  channel   String
+  toAddress String
+  subject   String?
+  body      String
+  status    String    @default("QUEUED") // QUEUED | SENT | FAILED | SKIPPED
+  provider  String?
+  error     String?
+  refType   String?
+  refId     String?
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  firm Firm @relation(fields: [firmId], references: [id], onDelete: Cascade)
+
+  @@index([firmId, createdAt])
+  @@index([firmId, status])
+}
+
+/// دعوة بوابة الموكل: رابط بتوكن، صلاحية محدودة، وكل فتح بيتسجل.
+model PortalInvite {
+  id          String    @id @default(cuid())
+  firmId      String
+  clientId    String
+  token       String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  useCount    Int       @default(0)
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  firm   Firm   @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([firmId, clientId])
+}
+
+/// توقيع إلكتروني باللمس على مستند، مع بصمة تشفيرية للتحقق.
+model DocumentSignature {
+  id           String   @id @default(cuid())
+  firmId       String
+  documentId   String
+  signerName   String
+  signerUserId String?
+  method       String   @default("TOUCH")
+  imageKey     String
+  stampedKey   String?
+  documentHash String
+  signatureHash String
+  ip           String?
+  userAgent    String?
+  signedAt     DateTime @default(now())
+
+  firm     Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([firmId, documentId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  firmId     String
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  firm  Firm  @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([firmId, createdAt])
+  @@index([entityType, entityId])
+}
+
+// ─────────────────────────── web push ───────────────────────────
+
+model PushSubscription {
+  id         String    @id @default(cuid())
+  firmId     String
+  userId     String
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  firm Firm @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────── document versions ───────────────────
+
+model DocumentVersion {
+  id           String   @id @default(cuid())
+  documentId   String
+  version      Int
+  fileName     String
+  mimeType     String
+  byteSize     Int
+  storageKey   String
+  uploadedById String?
+  uploadedAt   DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, version])
+  @@index([documentId])
+}
+
+model LoginOtp {
+  id        String   @id @default(cuid())
+  userId    String
+  codeHash  String
+  /// الكود نفسه مخزّن للعرض على الأدمن من الإعدادات (مفيش مزوّد SMS متوصل)
+  codePlain String
+  attempts  Int      @default(0)
+  usedAt    DateTime?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

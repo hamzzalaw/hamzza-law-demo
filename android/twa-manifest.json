@@ -1,0 +1,29 @@
+{
+  "packageId": "com.hamzza.law",
+  "host": "hamzza-demo.example.com",
+  "name": "HAMZZA LAW",
+  "launcherName": "HAMZZA LAW",
+  "display": "standalone",
+  "themeColor": "#0B1F3A",
+  "themeColorDark": "#0B1F3A",
+  "navigationColor": "#0B1F3A",
+  "navigationColorDark": "#0B1F3A",
+  "backgroundColor": "#F7F4EC",
+  "startUrl": "/",
+  "iconUrl": "https://hamzza-demo.example.com/icon-512.png",
+  "maskableIconUrl": "https://hamzza-demo.example.com/icon-maskable-512.png",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "enableNotifications": true,
+  "orientation": "portrait",
+  "fallbackType": "customtabs",
+  "features": {},
+  "shortcuts": [
+    { "name": "الأجندة", "url": "/calendar", "chosenIconUrl": "https://hamzza-demo.example.com/icon-192.png" },
+    { "name": "القضايا", "url": "/cases", "chosenIconUrl": "https://hamzza-demo.example.com/icon-192.png" }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://hamzza-demo.example.com/manifest.webmanifest",
+  "isChromeOSOnly": false,
+  "signingKey": { "path": "./android.keystore", "alias": "hamzza" }
+}

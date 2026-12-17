@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>HAMZZA LAW — الداشبورد المدموج</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root{
+    --gold:#C8A24A; --gold2:#E2C583; --red:#B3403A; --green:#2F7A55;
+    --ui:'Cairo',system-ui,sans-serif; --display:'Amiri',serif;
+    --radius:16px; --shadow:0 10px 26px rgba(18,35,59,.06); --bg-img:none;
+  }
+  html[data-theme="light"]{
+    --navy:#0B1F3A; --bg:#F7F4EC; --paper:#FFFDF7; --ink:#12233B; --muted:#7C8797;
+    --line:#E4DCC9; --soft:#F1EDE1; --sidebar:#0B1F3A; --sidebar-ink:#EAF0F7;
+    --gold-ink:#8A6A21; --shadow:0 10px 26px rgba(18,35,59,.06);
+  }
+  html[data-theme="dark"]{
+    --navy:#EAF0F7; --bg:#0B1F3A; --paper:#0E2747; --ink:#EAF0F7; --muted:#A9B9CC;
+    --line:#1E3A5C; --soft:#122F53; --sidebar:#061426; --sidebar-ink:#EAF0F7;
+    --gold-ink:#E2C583; --shadow:0 14px 30px rgba(0,0,0,.35);
+    --bg-img:radial-gradient(1100px 520px at 82% -8%, rgba(200,162,74,.055), transparent 62%),
+             linear-gradient(180deg,#0D2340 0%,#0B1F3A 58%,#08182E 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background-color:var(--bg);background-image:var(--bg-img);color:var(--ink);font-family:var(--ui);-webkit-font-smoothing:antialiased;transition:background-color .25s,color .25s;background-attachment:fixed}
+  .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+
+  /* sidebar */
+  aside{background:var(--sidebar);color:var(--sidebar-ink);padding:18px 16px;border-inline-end:1px solid rgba(200,162,74,.18);
+    display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow:auto}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand b{font-size:13px;letter-spacing:.18em}
+  .brand span{display:block;font-size:10px;color:#8FA1B8}
+  nav{display:flex;flex-direction:column;gap:3px}
+  nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:9px;
+    color:color-mix(in srgb, var(--sidebar-ink) 78%, transparent);font-size:12.5px;text-decoration:none}
+  nav a.on{background:rgba(200,162,74,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(200,162,74,.28)}
+  nav a .c{font-size:10.5px;background:rgba(200,162,74,.18);color:var(--gold2);border-radius:20px;padding:1px 7px}
+  .side-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.08);padding-top:12px;font-size:11px;color:#8FA1B8}
+  .side-foot b{display:block;color:#fff;font-size:12px;margin-bottom:2px}
+
+  /* header */
+  main{padding:0 0 40px}
+  header.top{display:flex;align-items:center;gap:12px;padding:14px 26px;border-bottom:1px solid var(--line);background:var(--bg)}
+  .search{flex:1;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);padding:7px 2px;color:var(--muted);font-size:12px}
+  .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    display:grid;place-items:center;font-size:14px;cursor:pointer}
+  .quick{background:linear-gradient(135deg,#D7B368,#B98F3C);color:#1E1707;font-weight:800;font-size:12.5px;
+    border-radius:10px;padding:9px 15px;border:0;cursor:pointer;box-shadow:0 8px 18px rgba(200,162,74,.25)}
+  .who{display:flex;align-items:center;gap:8px;font-size:12px}
+  .av{width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#C8A24A,#8C6C2B);color:#12233B;display:grid;place-items:center;font-weight:800;font-size:11.5px}
+
+  /* hero */
+  .hero{padding:24px 34px 6px}
+  .kicker{display:flex;align-items:center;gap:9px;color:var(--gold-ink);font-size:10px;letter-spacing:.3em;font-weight:800}
+  .kicker:before{content:"";width:28px;height:1px;background:var(--gold-ink)}
+  h1{font-family:var(--display);font-size:34px;line-height:1.2;font-weight:700;margin-top:8px;color:var(--navy)}
+  h1 em{font-style:normal;color:var(--gold-ink)}
+  .hero p{color:var(--muted);font-size:12.5px;margin-top:6px}
+
+  /* numbers strip (from direction B) */
+  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:20px 34px 0;background:var(--paper);
+    border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .stat{padding:15px 18px;border-inline-start:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .stat:first-child{border:0}
+  .stat .n{font-family:var(--display);font-size:34px;line-height:1;color:var(--navy)}
+  .stat.hot .n{color:var(--red)}
+  .stat .l{font-size:11px;color:var(--muted);margin-top:4px}
+  .stat .spark{display:flex;align-items:flex-end;gap:2px;height:26px}
+  .stat .spark i{width:3px;background:color-mix(in srgb,var(--gold) 45%,transparent);border-radius:2px}
+  .stat .spark i.on{background:var(--gold)}
+
+  /* content */
+  .cols{display:grid;grid-template-columns:1fr 340px;gap:26px;padding:22px 34px 0;align-items:start}
+  .cols > .card{align-self:start}
+  .side .card{align-self:stretch}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 22px 12px;border-bottom:1px solid var(--line)}
+  .card-sub{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.7;max-width:44ch}
+  .card-h h2{font-family:var(--display);font-size:27px;font-weight:700;color:var(--navy);line-height:1.15;letter-spacing:-.2px}
+  .card-h span{font-size:10.5px;color:var(--muted)}
+
+  /* timeline (from direction A) */
+  .tl{padding:12px 14px 14px}
+  .row{display:flex;gap:14px;padding:12px 14px;border-radius:12px;border:1px solid transparent;margin-bottom:8px;transition:.2s}
+  .row:hover{background:var(--soft)}
+  .row.next{border-color:color-mix(in srgb,var(--red) 45%,transparent);background:color-mix(in srgb,var(--red) 7%,transparent)}
+  .time{flex:0 0 54px;text-align:center;font-size:12.5px;font-weight:800;color:var(--gold-ink);border-inline-end:1px solid var(--line);padding-inline-end:8px;height:fit-content}
+  .time em{display:block;font-style:normal;font-size:9.5px;color:var(--muted);font-weight:500;margin-top:3px}
+  .body{flex:1;min-width:0}
+  .line1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .case{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .case small{color:var(--muted);font-weight:600;font-size:10.5px;margin-inline-start:5px}
+  .client{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .pill{font-size:10px;border-radius:20px;padding:2px 9px;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+  .pill.gold{color:var(--gold-ink);border-color:color-mix(in srgb,var(--gold) 40%,transparent);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+  .pill.red{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 10%,transparent)}
+  .act{display:flex;gap:7px;margin-top:10px}
+  .btn-gold{background:linear-gradient(135deg,#D7B368,#B98F3C);color:#1E1707;font-weight:800;font-size:11.5px;border:0;border-radius:9px;padding:8px 14px;cursor:pointer}
+  .btn-line{background:transparent;border:1px solid var(--line);color:var(--ink);font-size:11.5px;border-radius:9px;padding:8px 12px;cursor:pointer}
+
+  /* aside */
+  .side{display:flex;flex-direction:column;gap:26px}
+  .dl{padding:11px 15px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:11px}
+  .dl:last-child{border:0}
+  .dl .n{font-family:var(--display);font-size:29px;line-height:1;color:var(--navy);min-width:44px}
+  .dl.hot .n{color:var(--red)}
+  .dl .t{font-size:11.5px;line-height:1.6}
+  .dl .t span{display:block;color:var(--muted);font-size:10px}
+  .alert{padding:12px 15px;font-size:11.5px;color:var(--muted);border-inline-start:2px solid var(--red);margin:12px 15px}
+  .alert b{color:var(--red)}
+
+  /* theme toggle */
+  .toggle{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted)}
+  .switch{width:44px;height:24px;border-radius:20px;border:1px solid var(--line);background:var(--soft);position:relative;cursor:pointer}
+  .switch i{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:var(--gold);transition:.2s}
+  html[data-theme="dark"] .switch i{right:22px}
+
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr}
+    aside{display:none}
+    header.top{padding:10px 14px}
+    .search{display:none}
+    .hero{padding:22px 16px 4px}
+    h1{font-size:26px}
+    .strip{grid-template-columns:repeat(2,1fr);margin:16px 16px 0}
+    .stat{padding:12px 14px}
+    .stat:nth-child(3){border-inline-start:0}
+    .stat:nth-child(n+3){border-top:1px solid var(--line)}
+    .stat .n{font-size:27px}
+    .cols{grid-template-columns:1fr;padding:18px 16px 0;gap:18px}
+    .row{padding:12px 8px}
+    .bottomnav{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);
+      background:var(--paper);border-top:1px solid var(--line);padding:8px 6px 12px;z-index:9}
+    .bottomnav a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;color:var(--muted);text-decoration:none}
+    .bottomnav a.on{color:var(--gold-ink);font-weight:700}
+    main{padding-bottom:90px}
+  }
+  .bottomnav{display:none}
+  @media (max-width:860px){ .bottomnav{display:grid} }
+</style>
+<script>
+  (function () {
+    var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hamzza-theme');
+    if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+  })();
+</script>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
+        <path d="M24 8v30" stroke="#C8A24A" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M12 16h24" stroke="#C8A24A" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M12 16l-5 11a6 6 0 0 0 10 0z" stroke="#E2C583" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M36 16l-5 11a6 6 0 0 0 10 0z" stroke="#E2C583" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M16 38h16" stroke="#C8A24A" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div><b>HAMZZA LAW</b><span>مكتب حمزة للمحاماة</span></div>
+    </div>
+    <nav>
+      <a class="on" href="#"><span>لوحة اليوم</span><span class="c">3</span></a>
+      <a href="#"><span>الأجندة</span></a>
+      <a href="#"><span>القضايا</span><span class="c">128</span></a>
+      <a href="#"><span>الموكلون</span></a>
+      <a href="#"><span>الخبراء</span><span class="c">9</span></a>
+      <a href="#"><span>محجوز للحكم</span><span class="c">12</span></a>
+      <a href="#"><span>مواعيد الطعون</span><span class="c">4</span></a>
+      <a href="#"><span>المهام</span><span class="c">7</span></a>
+      <a href="#"><span>التقارير</span></a>
+      <a href="#"><span>الأرشيف</span></a>
+    </nav>
+    <div class="side-foot"><b>أحمد النيل</b>مدير المكتب · المنصورة</div>
+  </aside>
+
+  <main>
+    <header class="top">
+      <div class="search">⌕ ابحث برقم القضية، اسم الموكل، المحكمة…</div>
+      <button class="quick">＋ إضافة سريعة</button>
+      <button class="icon-btn" title="تبديل الوضع">☾</button>
+      <div class="who"><span class="av">م</span></div>
+    </header>
+
+    <section class="hero">
+      <div class="kicker">لوحة اليوم · الأحد ١٧ ديسمبر</div>
+      <h1>صباح الخير، <em>أستاذ حمزة</em></h1>
+      <p>٣ جلسات النهارده · جلستان بدون نتيجة · ٤ مواعيد طعن قريبة</p>
+    </section>
+
+    <section class="strip">
+      <div class="stat">
+        <div><div class="n">74</div><div class="l">قضية شغالة</div></div>
+        <div class="spark"><i style="height:40%"></i><i style="height:62%"></i><i class="on" style="height:88%"></i><i style="height:55%"></i><i style="height:70%"></i></div>
+      </div>
+      <div class="stat">
+        <div><div class="n">3</div><div class="l">جلسات النهاردة</div></div>
+        <div class="spark"><i style="height:35%"></i><i class="on" style="height:90%"></i><i style="height:60%"></i></div>
+      </div>
+      <div class="stat hot">
+        <div><div class="n">4</div><div class="l">مواعيد طعون</div></div>
+        <div class="spark"><i style="height:50%"></i><i style="height:75%"></i><i class="on" style="height:100%"></i></div>
+      </div>
+      <div class="stat">
+        <div><div class="n">2</div><div class="l">قضايا مشطوبة</div></div>
+        <div class="spark"><i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i></div>
+      </div>
+    </section>
+
+    <div class="cols">
+      <section class="card">
+        <div class="card-h"><div><h2>خط النهار</h2><p class="card-sub">جلسات اليوم بالترتيب الزمني، وكل جلسة تفتح قرارها في نفس المكان.</p></div><span>الأحد ١٧ ديسمبر · توقيت القاهرة</span></div>
+        <div class="tl">
+          <div class="row next">
+            <div class="time">٠٩:٠٠<em>بعد ١٥ د</em></div>
+            <div class="body">
+              <div class="line1"><div class="case">قضية 125 / 2025 <small>مدني</small></div><span class="pill red">قاعة ٣</span></div>
+              <div class="client">أحمد محمد علي — مطالبة بمبلغ ٢٥٠ ألف جنيه</div>
+              <div class="pills"><span class="pill gold">محكمة المنصورة الابتدائية</span><span class="pill">الدائرة الأولى مدني</span><span class="pill">المطلوب: مذكرة المرافعة</span></div>
+              <div class="act"><button class="btn-gold">سجّل قرار الجلسة</button><button class="btn-line">ملف القضية</button></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="time">١٠:٣٠<em>بعد ساعة</em></div>
+            <div class="body">
+              <div class="line1"><div class="case">قضية 340 / 2024 <small>جنح</small></div><span class="pill">دائرة جنح أول</span></div>
+              <div class="client">شركة النيل للتجارة — جنحة إيصال أمانة</div>
+              <div class="pills"><span class="pill gold">حضور الشاهد الثاني</span><span class="pill">الخصم: سامي فتحي</span></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="time">١٢:٠٠<em>ظهرًا</em></div>
+            <div class="body">
+              <div class="line1"><div class="case">قضية 89 / 2026 <small>إداري</small></div><span class="pill">الدائرة الثانية</span></div>
+              <div class="client">أحمد محمد علي — إلغاء قرار إداري</div>
+              <div class="pills"><span class="pill gold">محكمة القضاء الإداري</span><span class="pill">المطلوب: أصل العقد</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="side">
+        <section class="card">
+          <div class="card-h"><div><h2>مواعيد طعن</h2><p class="card-sub">محسوبة من قواعد المكتب، وتحتاج اعتماد المحامي قبل الاعتماد عليها.</p></div><span>قواعد المكتب</span></div>
+          <div class="dl hot"><div class="n">٣</div><div class="t">استئناف مدني — 125 / 2025<span>ينتهي ١٨ ديسمبر · معتمد</span></div></div>
+          <div class="dl"><div class="n">١٢</div><div class="t">تجديد بعد شطب — 77 / 2026<span>محسوب · يحتاج اعتماد</span></div></div>
+          <div class="dl"><div class="n">٣١</div><div class="t">نقض — 210 / 2023<span>ينتهي ١٧ يناير</span></div></div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><div><h2>متأخرات</h2><p class="card-sub">جلسات فاتت من غير تسجيل نتيجة — الأسرع للتصحيح.</p></div><span>٢</span></div>
+          <div class="alert"><b>340 / 2024</b> — جلسة ١٢ ديسمبر بدون نتيجة<br><b>55 / 2022</b> — جلسة ٩ ديسمبر بدون نتيجة</div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="bottomnav">
+  <a class="on" href="#"><span>⌂</span>اليوم</a>
+  <a href="#"><span>▤</span>الأجندة</a>
+  <a href="#"><span>§</span>القضايا</a>
+  <a href="#"><span>⏱</span>الطعون</a>
+  <a href="#"><span>☰</span>الموكلون</a>
+</div>
+
+<script>
+  (function () {
+    const root = document.documentElement;
+    document.querySelector('.icon-btn').addEventListener('click', () => {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('hamzza-theme', root.dataset.theme);
+    });
+  })();
+</script>
+</body>
+</html>

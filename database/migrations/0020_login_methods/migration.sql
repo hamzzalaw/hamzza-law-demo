@@ -1,0 +1,19 @@
+ALTER TABLE "Firm" ADD COLUMN "loginUsername" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "Firm" ADD COLUMN "loginEmail" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Firm" ADD COLUMN "loginPhoneOtp" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Firm" ADD COLUMN "allowSelfRegistration" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Firm" ADD COLUMN "forcePasswordChange" BOOLEAN NOT NULL DEFAULT false;
+
+CREATE TABLE "LoginOtp" (
+  "id" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "codeHash" TEXT NOT NULL,
+  "codePlain" TEXT NOT NULL,
+  "attempts" INTEGER NOT NULL DEFAULT 0,
+  "usedAt" TIMESTAMP(3),
+  "expiresAt" TIMESTAMP(3) NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "LoginOtp_pkey" PRIMARY KEY ("id")
+);
+CREATE INDEX "LoginOtp_userId_idx" ON "LoginOtp"("userId");
+ALTER TABLE "LoginOtp" ADD CONSTRAINT "LoginOtp_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

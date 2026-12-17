@@ -1,0 +1,1 @@
+ALTER TABLE "Firm" ADD COLUMN "requireTwoFactorForAdmin" BOOLEAN NOT NULL DEFAULT false;

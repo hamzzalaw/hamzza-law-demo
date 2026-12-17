@@ -1,0 +1,90 @@
+# HAMZZA LAW — تشغيل كامل على سيرفر واحد: قاعدة بيانات + API + ويب + HTTPS تلقائي.
+# الاستخدام: انسخ .env.production.example إلى .env واملا القيم، وبعدين docker compose up -d
+name: hamzza-demo
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hamzza_law}
+      POSTGRES_USER: ${POSTGRES_USER:-hamzza}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD مطلوب}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hamzza} -d ${POSTGRES_DB:-hamzza_law}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hamzza}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hamzza_law}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET مطلوب}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      PORT: 4000
+      DOCUMENT_STORAGE_DIR: /data/documents
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:info.admin@gmail.com}
+      REMINDER_WORKER: ${REMINDER_WORKER:-on}
+      REMINDER_INTERVAL_MS: ${REMINDER_INTERVAL_MS:-300000}
+      TESSDATA_PREFIX: /usr/share/tesseract-ocr/5/tessdata
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
+      CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      ANDROID_SHA256_FINGERPRINT: ${ANDROID_SHA256_FINGERPRINT:-}
+      SEED_ON_FIRST_RUN: ${SEED_ON_FIRST_RUN:-off}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    volumes:
+      - documents:/data/documents
+      - backups:/data/backups
+    networks: [internal]
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:4000/api
+      NEXT_PUBLIC_API_URL: http://api:4000/api
+      ANDROID_SHA256_FINGERPRINT: ${ANDROID_SHA256_FINGERPRINT:-}
+    networks: [internal]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN مطلوب}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL مطلوب}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [internal]
+
+volumes:
+  db-data:
+  documents:
+  backups:
+  caddy-data:
+  caddy-config:
+
+networks:
+  internal:

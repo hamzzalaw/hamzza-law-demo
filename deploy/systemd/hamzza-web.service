@@ -1,0 +1,23 @@
+[Unit]
+Description=HAMZZA LAW Web (Next.js)
+After=network.target hamzza-api.service
+Wants=hamzza-api.service
+
+[Service]
+Type=simple
+User=hamzza
+Group=hamzza
+WorkingDirectory=/opt/hamzza/app/apps/web
+EnvironmentFile=/etc/hamzza/web.env
+ExecStart=/usr/bin/npx next start -p 3000
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/hamzza/web.log
+StandardError=append:/var/log/hamzza/web.error.log
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/log/hamzza
+
+[Install]
+WantedBy=multi-user.target

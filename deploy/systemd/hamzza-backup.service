@@ -1,0 +1,11 @@
+[Unit]
+Description=HAMZZA LAW encrypted backup + restore check
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/hamzza-law
+EnvironmentFile=/etc/hamzza/backup.env
+ExecStart=/usr/bin/npx tsx scripts/backup.ts
+ExecStartPost=/usr/bin/npx tsx scripts/backup-verify.ts
+Nice=10

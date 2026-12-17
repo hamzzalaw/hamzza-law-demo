@@ -1,0 +1,24 @@
+[Unit]
+Description=HAMZZA LAW API
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=hamzza
+Group=hamzza
+WorkingDirectory=/opt/hamzza/app
+EnvironmentFile=/etc/hamzza/api.env
+ExecStart=/usr/bin/node apps/api/dist/main.js
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/hamzza/api.log
+StandardError=append:/var/log/hamzza/api.error.log
+# تقوية بسيطة
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/hamzza /var/log/hamzza
+
+[Install]
+WantedBy=multi-user.target

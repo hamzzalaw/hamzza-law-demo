@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>HAMZZA LAW — اتجاه ب</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root{
+    --navy:#0B1F3A; --navy2:#0E2747; --gold:#C8A24A; --gold2:#E2C583; --ivory:#F7F4EC;
+    --paper:#FFFDF8; --ink:#12233B; --muted:#7B8798; --line:#E4DDCB; --red:#B3403A; --green:#2F7A55;
+    --ui:'Cairo',system-ui,sans-serif; --display:'Amiri',serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ivory);color:var(--ink);font-family:var(--ui);-webkit-font-smoothing:antialiased}
+  .shell{min-height:100vh;display:flex;flex-direction:column}
+
+  /* top bar */
+  header{background:linear-gradient(180deg,#0B1F3A,#0A1C34);color:#EAF0F7;padding:12px 26px;
+    display:flex;align-items:center;gap:18px;border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:10}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand b{font-size:13px;letter-spacing:.16em}
+  .brand span{display:block;font-size:10px;color:#8FA1B8;letter-spacing:0}
+  .tabs{display:flex;gap:4px;margin-inline-start:18px}
+  .tabs a{color:#B9C7D8;text-decoration:none;font-size:12.5px;padding:8px 12px;border-radius:8px}
+  .tabs a.on{color:#fff;background:rgba(200,162,74,.16);box-shadow:inset 0 -2px 0 var(--gold)}
+  .grow{flex:1}
+  .sbox{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+    border-radius:10px;padding:8px 12px;font-size:12px;color:#9FB0C4;min-width:260px}
+  .add{background:linear-gradient(135deg,#D7B368,#B98F3C);color:#1E1707;font-weight:800;font-size:12.5px;
+    border-radius:10px;padding:9px 14px;box-shadow:0 8px 18px rgba(200,162,74,.25)}
+  .me{width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#C8A24A,#8C6C2B);color:#12233B;
+    display:grid;place-items:center;font-weight:800;font-size:12px}
+
+  /* page */
+  main{padding:22px 26px 30px;max-width:1480px;margin:0 auto;width:100%}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+  .head h1{font-family:var(--display);font-size:30px;font-weight:700}
+  .head h1 span{color:var(--gold)}
+  .head p{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .date{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:12px;color:#54637A;
+    box-shadow:0 2px 8px rgba(18,35,59,.04)}
+
+  /* bento */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;align-items:start}
+  .tile{align-self:start;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;
+    box-shadow:0 1px 2px rgba(18,35,59,.04), 0 10px 24px rgba(18,35,59,.05);position:relative;overflow:hidden;
+    transition:transform .2s ease, box-shadow .2s ease}
+  .tile:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(18,35,59,.1)}
+  .tile h3{font-size:13px;font-weight:800;color:#2A3A52;display:flex;align-items:center;justify-content:space-between}
+  .tile h3 .more{font-size:11px;color:var(--gold);font-weight:700}
+  .tile .sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+
+  .t-hearings{grid-column:span 7}
+  .t-late{grid-column:span 5}
+  .t-dead{grid-column:span 5}
+  .t-kpis{grid-column:span 7}
+  
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .t-wide{grid-column:span 12}
+
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+  th{text-align:right;color:#8492A6;font-weight:600;font-size:10.5px;padding:7px 6px;border-bottom:1px solid var(--line)}
+  td{padding:11px 6px;border-bottom:1px dashed #EDE7D8;vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  .tm{font-weight:800;color:var(--navy);font-size:12.5px;white-space:nowrap}
+  .cn{font-weight:700}
+  .cn small{color:var(--muted);font-weight:500;font-size:10px}
+  .tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;background:#F1EDE1;color:#6B7688}
+  .tag.gold{background:rgba(200,162,74,.16);color:#8A6A21}
+  .tag.red{background:rgba(179,64,58,.12);color:#9A2F2A}
+  .tag.green{background:rgba(47,122,85,.12);color:#256345}
+  .go{font-size:11px;font-weight:800;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:1px;white-space:nowrap}
+
+  .late{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed #EDE7D8;font-size:12px}
+  .late:last-child{border:0}
+  .late .n{width:30px;height:30px;border-radius:9px;background:rgba(179,64,58,.1);color:#9A2F2A;display:grid;place-items:center;font-weight:800;font-size:11px}
+  .late b{font-weight:700}
+  .late span{color:var(--muted);font-size:10.5px}
+
+  .dl{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed #EDE7D8}
+  .dl:last-child{border:0}
+  .dl .big{font-family:var(--display);font-size:27px;line-height:1;color:var(--navy);min-width:44px;text-align:center}
+  .dl.hot .big{color:var(--red)}
+  .dl .big em{display:block;font-family:var(--ui);font-style:normal;font-size:8.5px;color:var(--muted);margin-top:3px}
+  .dl .txt{font-size:11.5px}
+  .dl .txt span{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+  .bar{height:3px;border-radius:3px;background:#EDE7D8;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--gold)}
+
+  .kpi{text-align:center;padding:8px 4px}
+  .kpi b{display:block;font-family:var(--display);font-size:30px;color:var(--navy);line-height:1}
+  .kpi span{font-size:10.5px;color:var(--muted);display:block;margin-top:6px}
+  .spark{display:flex;align-items:flex-end;gap:3px;height:22px;justify-content:center;margin-top:8px}
+  .spark i{width:4px;background:rgba(200,162,74,.45);border-radius:2px}
+  .spark i.on{background:var(--gold)}
+
+  .strip{display:flex;align-items:center;justify-content:space-between;gap:14px;background:linear-gradient(90deg,#0B1F3A,#132F53);
+    color:#EAF0F7;border-radius:16px;padding:14px 18px;grid-column:span 12}
+  .strip b{font-family:var(--display);font-size:17px}
+  .strip span{font-size:11px;color:#A9B9CC}
+  .strip .cta{background:transparent;border:1px solid var(--gold);color:var(--gold2);border-radius:10px;padding:8px 14px;font-size:11.5px;font-weight:700}
+
+  /* mobile */
+  @media (max-width:820px){
+    header{padding:10px 14px;gap:10px}
+    .tabs,.sbox{display:none}
+    .brand b{font-size:11.5px}
+    main{padding:14px 14px 92px}
+    .head{flex-direction:column;align-items:flex-start;gap:8px}
+    .head h1{font-size:23px}
+    .date{display:none}
+    .grid{gap:10px}
+    .t-hearings{grid-column:span 12;grid-row:auto;order:1}
+    .t-late{grid-column:span 12;order:2}
+    .t-dead{grid-column:span 12;order:3}
+    .t-kpis{grid-column:span 12;order:4}
+    .strip{order:5}
+    .kpis{grid-template-columns:repeat(3,1fr)}
+    .strip{order:5}
+    table{font-size:11px}
+    th:nth-child(3),td:nth-child(3){display:none}
+    .tile{padding:13px;border-radius:14px}
+    .kpi b{font-size:24px}
+    .bottomnav{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);
+      background:#FFFDF8;border-top:1px solid var(--line);padding:8px 6px 12px;z-index:9;
+      box-shadow:0 -8px 20px rgba(18,35,59,.06)}
+    .bottomnav a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9.5px;color:#8492A6;text-decoration:none}
+    .bottomnav a.on{color:var(--navy);font-weight:700}
+    .bottomnav .ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:#F1EDE1;font-size:11px}
+    .bottomnav a.on .ic{background:var(--gold);color:#fff}
+  }
+  .bottomnav{display:none}
+  @media (max-width:820px){ .bottomnav{display:grid} }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
+        <path d="M24 8v30" stroke="#C8A24A" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M12 16h24" stroke="#C8A24A" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M12 16l-5 11a6 6 0 0 0 10 0z" stroke="#E2C583" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M36 16l-5 11a6 6 0 0 0 10 0z" stroke="#E2C583" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M16 38h16" stroke="#C8A24A" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <div><b>HAMZZA LAW</b><span>مكتب حمزة للمحاماة</span></div>
+    </div>
+    <nav class="tabs">
+      <a class="on" href="#">نظرة عامة</a>
+      <a href="#">الأجندة</a>
+      <a href="#">القضايا</a>
+      <a href="#">الموكلون</a>
+      <a href="#">الطعون</a>
+      <a href="#">التقارير</a>
+    </nav>
+    <div class="grow"></div>
+    <div class="sbox">🔍 ابحث في المكتب… <span style="margin-inline-start:auto;opacity:.6">⌕</span></div>
+    <div class="add">＋ إضافة</div>
+    <div class="me">ح</div>
+  </header>
+
+  <main>
+    <div class="head">
+      <div>
+        <h1>خريطة <span>المكتب</span></h1>
+        <p>كل ما يحدث في المكتب الآن — من القضايا والأجندة والمواعيد، في شاشة واحدة.</p>
+      </div>
+      <div class="date">الأحد · ١٧ ديسمبر ٢٠٢٦</div>
+    </div>
+
+    <div class="grid">
+      <section class="tile t-hearings">
+        <h3>جلسات اليوم <span class="more">٣ جلسات ←</span></h3>
+        <div class="sub">توقيت القاهرة · محكمة المنصورة</div>
+        <table>
+          <thead>
+            <tr><th>الوقت</th><th>القضية</th><th>الموكل</th><th>المحكمة / الدائرة</th><th>المطلوب</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="tm">٠٩:٠٠</td>
+              <td class="cn">125 / 2025 <small>مدني</small></td>
+              <td>أحمد محمد علي</td>
+              <td>الابتدائية · الدائرة الأولى</td>
+              <td><span class="tag gold">مذكرة المرافعة</span></td>
+              <td><span class="go">سجّل القرار</span></td>
+            </tr>
+            <tr>
+              <td class="tm">١٠:٣٠</td>
+              <td class="cn">340 / 2024 <small>جنح</small></td>
+              <td>شركة النيل للتجارة</td>
+              <td>جنح أول</td>
+              <td><span class="tag">حضور الشاهد</span></td>
+              <td><span class="go">افتح</span></td>
+            </tr>
+            <tr>
+              <td class="tm">١٢:٠٠</td>
+              <td class="cn">89 / 2026 <small>إداري</small></td>
+              <td>أحمد محمد علي</td>
+              <td>القضاء الإداري · الثانية</td>
+              <td><span class="tag">أصل العقد</span></td>
+              <td><span class="go">افتح</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="tile t-late">
+        <h3>متأخرات <span class="tag red">٢</span></h3>
+        <div class="sub">جلسات فاتت من غير تسجيل نتيجة</div>
+        <div class="late"><div class="n">340</div><div><b>340 / 2024 — جنح</b><br><span>جلسة ١٢ ديسمبر · شركة النيل</span></div></div>
+        <div class="late"><div class="n">55</div><div><b>55 / 2022 — جنح</b><br><span>جلسة ٩ ديسمبر · سامي فتحي</span></div></div>
+      </section>
+
+      <section class="tile t-dead">
+        <h3>مواعيد الطعن <span class="more">٤ قريبة ←</span></h3>
+        <div class="sub">محسوبة من قواعد المكتب · تحتاج اعتماد المحامي</div>
+        <div class="dl hot"><div class="big">٣<em>أيام</em></div><div class="txt">استئناف مدني — 125 / 2025<span>ينتهي ١٨ ديسمبر · معتمد</span></div></div>
+        <div class="dl"><div class="big">١٢<em>يومًا</em></div><div class="txt">تجديد بعد شطب — 77 / 2026<span>محسوب · لم يُعتمد</span></div></div>
+        <div class="dl"><div class="big">٣١<em>يومًا</em></div><div class="txt">نقض — 210 / 2023<span>ينتهي ١٧ يناير</span></div></div>
+      </section>
+
+      <section class="tile t-kpis">
+        <h3>حالة المكتب <span class="more">كل الأقسام ←</span></h3>
+        <div class="kpis">
+          <div class="kpi"><b>74</b><span>قضية نشطة</span><div class="spark"><i style="height:40%"></i><i style="height:62%"></i><i class="on" style="height:88%"></i><i style="height:55%"></i><i style="height:70%"></i></div></div>
+          <div class="kpi"><b>9</b><span>أمام الخبراء</span><div class="bar"><i style="width:38%"></i></div></div>
+          <div class="kpi"><b>12</b><span>محجوزة للحكم</span><div class="bar"><i style="width:52%"></i></div></div>
+          <div class="kpi"><b>5</b><span>موقوفة</span><div class="bar"><i style="width:22%"></i></div></div>
+          <div class="kpi"><b>7</b><span>مهام متأخرة</span><div class="bar"><i style="width:30%;background:#B3403A"></i></div></div>
+          <div class="kpi"><b>128</b><span>إجمالي القضايا</span><div class="spark"><i style="height:30%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:74%"></i><i class="on" style="height:92%"></i></div></div>
+        </div>
+      </section>
+      <section class="strip">
+        <div><b>ابدأ بالمتأخرات، ثم جلسة ٠٩:٠٠</b><br><span>٣ جلسات النهارده · ٢ متأخرات · ٤ مواعيد طعن قريبة — كل حاجة أقل من ٣ ضغطات.</span></div>
+        <div class="cta">افتح خطة اليوم</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="bottomnav">
+  <a class="on" href="#"><span class="ic">⌂</span>النظرة</a>
+  <a href="#"><span class="ic">▤</span>الأجندة</a>
+  <a href="#"><span class="ic">§</span>القضايا</a>
+  <a href="#"><span class="ic">⏱</span>الطعون</a>
+  <a href="#"><span class="ic">☰</span>الموكلون</a>
+</div>
+</body>
+</html>

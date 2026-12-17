@@ -42,3 +42,5 @@ COPY docker/entrypoint-demo.sh /usr/local/bin/entrypoint-demo.sh
 RUN chmod +x /usr/local/bin/entrypoint-demo.sh && mkdir -p /tmp/documents
 EXPOSE 3000
 CMD ["/usr/local/bin/entrypoint-demo.sh"]
+
+# build trigger: 2026-12-17T15:33Z

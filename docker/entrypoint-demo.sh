@@ -51,7 +51,7 @@ API_PID=$!
 
 log "starting web on $WEB_PORT"
 cd apps/web
-API_URL="http://127.0.0.1:${API_PORT}/api" PORT="$WEB_PORT" node ../node_modules/next/dist/bin/next start -p "$WEB_PORT" &
+API_URL="http://127.0.0.1:${API_PORT}/api" PORT="$WEB_PORT" node /app/node_modules/next/dist/bin/next start -p "$WEB_PORT" &
 WEB_PID=$!
 
 trap 'kill $API_PID $WEB_PID 2>/dev/null || true' TERM INT
